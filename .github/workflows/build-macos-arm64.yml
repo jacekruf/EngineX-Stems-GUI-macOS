@@ -22,7 +22,11 @@ jobs:
       - name: Install native dependencies for CairoSVG
         run: |
           brew install cairo libffi pkg-config
-          echo "PKG_CONFIG_PATH=$(brew --prefix cairo)/lib/pkgconfig:$(brew --prefix libffi)/lib/pkgconfig" >> "$GITHUB_ENV"
+          CAIRO_PREFIX="$(brew --prefix cairo)"
+          BREW_PREFIX="$(brew --prefix)"
+          LIBFFI_PREFIX="$(brew --prefix libffi)"
+          echo "PKG_CONFIG_PATH=$CAIRO_PREFIX/lib/pkgconfig:$LIBFFI_PREFIX/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "DYLD_FALLBACK_LIBRARY_PATH=$CAIRO_PREFIX/lib:$BREW_PREFIX/lib:$LIBFFI_PREFIX/lib" >> "$GITHUB_ENV"
 
       - name: Set up Python
         uses: actions/setup-python@v5

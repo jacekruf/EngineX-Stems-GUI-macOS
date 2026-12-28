@@ -44,6 +44,8 @@ jobs:
           python -m pip install -r requirements-build.txt
 
       - name: Fetch and verify latest official EngineX-OS macOS worker
+        env:
+          UPSTREAM_GITHUB_TOKEN: ${{ secrets.UPSTREAM_GITHUB_TOKEN }}
         run: python scripts/fetch_upstream_worker.py --output payload/worker
 
       - name: Run source checks

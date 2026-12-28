@@ -11,6 +11,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -26,10 +27,20 @@ USER_AGENT = "EngineX-Stems-GUI-macOS/0.1"
 
 
 def request_bytes(url: str, *, accept: str = "application/vnd.github+json") -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": accept,
+    }
+
+    # Authenticate requests to GitHub's API to avoid shared-runner
+    # unauthenticated rate limits. Never send the token to asset hosts.
+    token = os.environ.get("UPSTREAM_GITHUB_TOKEN", "").strip()
+    if token and urllib.parse.urlparse(url).hostname == "api.github.com":
+        headers["Authorization"] = f"Bearer {token}"
+
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=90) as response:
         return response.read()
-
 
 def sha256_for_asset(text: str, name: str) -> str:
     matches = []

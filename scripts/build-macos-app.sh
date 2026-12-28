@@ -21,7 +21,6 @@ pyinstaller \
   --osx-bundle-identifier "com.jacekruf.enginexstems" \
   --target-arch arm64 \
   --add-data "payload/worker:worker" \
-  --collect-all PySide6 \
   payload/enginex_stems_qt.py
 
 APP="dist/EngineX Stems.app"

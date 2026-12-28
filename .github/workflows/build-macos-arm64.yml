@@ -19,6 +19,11 @@ jobs:
       - name: Check out GUI source
         uses: actions/checkout@v4
 
+      - name: Install native dependencies for CairoSVG
+        run: |
+          brew install cairo libffi pkg-config
+          echo "PKG_CONFIG_PATH=$(brew --prefix cairo)/lib/pkgconfig:$(brew --prefix libffi)/lib/pkgconfig" >> "$GITHUB_ENV"
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

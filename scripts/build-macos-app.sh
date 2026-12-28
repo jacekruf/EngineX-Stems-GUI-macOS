@@ -27,6 +27,12 @@ pyinstaller \
 APP="dist/EngineX Stems.app"
 [[ -d "$APP" ]] || { echo "PyInstaller did not produce $APP" >&2; exit 1; }
 python scripts/finalize_app.py "$APP"
+# Re-sign the completed application bundle after modifying Info.plist.
+# Use an ad-hoc signature for the unsigned community preview.
+codesign --force --deep --sign - "$APP"
+
+# Verify the signature, including nested Qt frameworks and libraries.
+codesign --verify --deep --strict --verbose=2 "$APP"
 
 EXECUTABLE="$APP/Contents/MacOS/EngineX Stems"
 ARCHS="$(lipo -archs "$EXECUTABLE")"

@@ -24,13 +24,21 @@ The GitHub Actions workflow **Build macOS Apple Silicon** runs on GitHub's nativ
 2. Select **Build macOS Apple Silicon** and open a successful run.
 3. Download the `EngineX-Stems-macOS-Apple-Silicon` artifact.
 4. Unzip the artifact, open the `.dmg`, and drag **EngineX Stems.app** to **Applications**.
-5. On first launch, Control-click the app and choose **Open** if macOS asks you to confirm an app from an unidentified developer.
+5. Try opening **EngineX Stems.app** from Applications. If macOS blocks it, dismiss the warning, open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the EngineX Stems warning. Confirm the follow-up prompt and authenticate if requested. The option is available for a limited time after the first attempt. Only proceed if you downloaded the application from this project's official GitHub repository and verified its SHA-256 checksum.
 
 Pushing a version tag such as `v0.1.0` also uploads the DMG and its SHA-256 file to a GitHub Release.
 
 ### Signing and notarisation
 
-The initial community builds are **not signed with an Apple Developer ID and are not notarised**. macOS Gatekeeper may therefore show an unidentified-developer warning. Use the normal Control-click → Open confirmation when offered. Do not disable Gatekeeper globally. Signing and notarisation can be added when the project has the required Apple Developer credentials.
+The application bundle receives an **ad-hoc code signature** after its metadata is updated. This verifies the bundle's internal signature consistency, but it is not an Apple Developer ID signature and the application is not notarised.
+
+Gatekeeper may therefore block the downloaded application. On macOS 15 Sequoia and later, Control-click → Open is no longer the supported override method.
+
+First attempt to open the application, dismiss the warning, then go to **System Settings → Privacy & Security → Security → Open Anyway**. Confirm the follow-up warning and authenticate if requested. Apple makes this option available for about an hour after the initial attempt.
+
+Do not disable Gatekeeper globally. See [Apple's instructions for safely opening apps](https://support.apple.com/en-gb/102445).
+
+Developer ID signing and notarisation can be added when the project has the required Apple Developer credentials.
 
 ## Requirements
 

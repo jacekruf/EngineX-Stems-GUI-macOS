@@ -68,7 +68,7 @@ jobs:
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release create "$GITHUB_REF_NAME" \
               --title "EngineX Stems macOS Apple Silicon $GITHUB_REF_NAME" \
-              --notes "Unofficial community preview for Apple Silicon Macs. Built on GitHub's native arm64 macOS runner. This build is not signed or notarised by Apple; see the repository README for first-launch guidance and testing notes."
+              --notes "Unofficial Apple Silicon community preview. The app bundle is ad-hoc signed, but is not Developer ID-signed or notarised by Apple. On macOS 15 Sequoia or later, first try opening the app, dismiss the warning, then go to System Settings > Privacy & Security > Security and select Open Anyway. Confirm the prompts if you trust the downloaded application. See the README and https://support.apple.com/en-gb/102445 for details."
           fi
           gh release upload "$GITHUB_REF_NAME" \
             dist/EngineX-Stems-macOS-Apple-Silicon.dmg \

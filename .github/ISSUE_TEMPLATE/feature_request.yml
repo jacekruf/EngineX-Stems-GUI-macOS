@@ -1,0 +1,17 @@
+name: macOS feature request
+description: Suggest an improvement for EngineX Stems on Apple Silicon.
+title: "[macOS feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the problem or workflow this would improve.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested solution
+    validations:
+      required: false

@@ -1,0 +1,65 @@
+name: macOS bug report
+description: Report a problem with the Apple Silicon macOS build.
+title: "[macOS] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing the community macOS build. Please do not include private music-library names, serial numbers, access tokens or other sensitive information in logs.
+  - type: input
+    id: mac_model
+    attributes:
+      label: Mac model and chip
+      description: For example, MacBook Pro M2 Pro.
+      placeholder: Mac mini M1
+    validations:
+      required: true
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS version
+      placeholder: macOS 15.4
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: EngineX Stems app version
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: python_version
+    attributes:
+      label: Python 3 version
+      description: Run `python3 --version` in Terminal.
+      placeholder: Python 3.13.2
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you click or run before the problem appeared?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour and error messages
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant application log
+      description: Remove personal paths, drive names and other private information before posting.
+      render: text
+    validations:
+      required: false

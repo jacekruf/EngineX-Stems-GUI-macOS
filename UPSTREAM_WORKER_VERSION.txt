@@ -1,0 +1,3 @@
+EngineX Stems macOS initial source snapshot
+
+The bundled worker files were copied from the public Cd1s/EngineX-OS repository and their Git blob IDs were checked against its public main tree on 2026-12-28. The build workflow refreshes them from the latest stable macOS arm64 release and verifies the release package SHA-256 before packaging.

@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+python -m py_compile payload/enginex_stems_qt.py scripts/fetch_upstream_worker.py scripts/finalize_app.py
+bash -n run-macos.sh scripts/make_icns.sh scripts/build-macos-app.sh
+python - <<'PY'
+from pathlib import Path
+import ast
+root = Path('.')
+gui = (root / 'payload/enginex_stems_qt.py').read_text(encoding='utf-8')
+required = (
+    'IS_APPLE_SILICON', 'MLX (Apple Silicon)', 'terminate_macos_process_tree',
+    'self.process.start("/bin/bash"', 'getattr(sys, "_MEIPASS"', '--self-test',
+)
+missing = [item for item in required if item not in gui]
+if missing:
+    raise SystemExit('GUI source is missing macOS support markers: ' + ', '.join(missing))
+for name in ('drive_stems.py', 'worker.py', 'run-home-worker.sh', 'engine_aac.py', 'official.py'):
+    if not (root / 'payload/worker' / name).is_file():
+        raise SystemExit(f'Missing bundled upstream worker file: {name}')
+# Make sure the three Python entry files parse, without needing a Qt runtime on Linux.
+for name in ('payload/enginex_stems_qt.py', 'scripts/fetch_upstream_worker.py', 'scripts/finalize_app.py'):
+    ast.parse((root / name).read_text(encoding='utf-8'), filename=name)
+print('Source checks passed: macOS/Apple Silicon hooks, worker payload, Python syntax and shell syntax.')
+PY
+python -m unittest discover -s tests -v

@@ -12,6 +12,8 @@ for file in drive_stems.py worker.py run-home-worker.sh engine_aac.py official.p
   [[ -f "payload/worker/$file" ]] || { echo "Missing payload/worker/$file. Run scripts/fetch_upstream_worker.py first." >&2; exit 1; }
 done
 
+python scripts/prepare_gui_worker.py
+
 ICON="$(scripts/make_icns.sh)"
 rm -rf build/pyinstaller dist
 pyinstaller \

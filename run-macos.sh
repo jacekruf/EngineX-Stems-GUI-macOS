@@ -23,6 +23,8 @@ if [[ -z "$PYTHON" ]] || ! "$PYTHON" -c 'import sys; raise SystemExit(sys.versio
   exit 1
 fi
 
+"$PYTHON" "$ROOT/scripts/prepare_gui_worker.py"
+
 SUPPORT="$HOME/Library/Application Support/EngineX Stems GUI"
 VENV="$SUPPORT/venv"
 mkdir -p "$SUPPORT"

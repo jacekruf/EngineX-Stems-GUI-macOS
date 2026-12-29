@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
+import json
 import os
 import platform
 import re
@@ -11,12 +12,13 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QProcess, QProcessEnvironment, QTimer
 from PySide6.QtGui import QIcon, QFontDatabase
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
+    QApplication, QMainWindow, QDialog, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QGroupBox, QLabel, QComboBox, QLineEdit, QPushButton, QCheckBox,
     QProgressBar, QPlainTextEdit, QFileDialog, QMessageBox, QSplitter,
 )
@@ -42,7 +44,8 @@ def resource_root() -> Path:
 
 RESOURCE_ROOT = resource_root()
 APP_DIR = RESOURCE_ROOT / "worker"
-WORKER = APP_DIR / "run-home-worker.sh"
+WORKER = APP_DIR / "run-home-worker-gui.sh"
+PROGRESS_WORKER = APP_DIR / "enginex_stems_progress_worker.py"
 DRIVE_SCRIPT = APP_DIR / "drive_stems.py"
 
 if IS_MACOS:
@@ -106,6 +109,127 @@ def terminate_macos_process_tree(root_pid: int, force: bool) -> None:
             pass
 
 
+class ProgressDialog(QDialog):
+    """Non-modal detailed activity window; it stays updated while hidden."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("EngineX Stems — Live progress")
+        self.setMinimumSize(660, 470)
+        self.resize(760, 590)
+        self.started_at = None
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(16, 14, 16, 14)
+        root.setSpacing(9)
+
+        title = QLabel("Current operation")
+        font = title.font()
+        font.setPointSize(font.pointSize() + 3)
+        font.setBold(True)
+        title.setFont(font)
+        root.addWidget(title)
+
+        self.stage_label = QLabel("Waiting for a job…")
+        stage_font = self.stage_label.font()
+        stage_font.setBold(True)
+        self.stage_label.setFont(stage_font)
+        self.stage_label.setWordWrap(True)
+        root.addWidget(self.stage_label)
+
+        self.detail_label = QLabel("Detailed worker activity will appear here.")
+        self.detail_label.setWordWrap(True)
+        root.addWidget(self.detail_label)
+
+        self.track_label = QLabel("Current track: —")
+        self.track_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.track_label.setWordWrap(True)
+        root.addWidget(self.track_label)
+
+        row = QHBoxLayout()
+        self.track_progress = QProgressBar()
+        self.track_progress.setRange(0, 100)
+        self.track_progress.setValue(0)
+        self.track_progress.setFormat("Current track: %p%")
+        self.elapsed_label = QLabel("Elapsed: 00:00:00")
+        self.elapsed_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self.track_progress, 1)
+        row.addWidget(self.elapsed_label)
+        root.addLayout(row)
+
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+        self.log.setPlaceholderText(
+            "Worker startup, model loading, decoding, separation, encoding and file-writing events appear here."
+        )
+        root.addWidget(self.log, 1)
+
+        footer = QHBoxLayout()
+        self.note_label = QLabel("The window can stay open while the job runs.")
+        self.note_label.setWordWrap(True)
+        self.hide_button = QPushButton("Hide window")
+        self.hide_button.clicked.connect(self.hide)
+        footer.addWidget(self.note_label, 1)
+        footer.addWidget(self.hide_button)
+        root.addLayout(footer)
+
+        self.timer = QTimer(self)
+        self.timer.setInterval(1000)
+        self.timer.timeout.connect(self.update_elapsed)
+
+    def begin(self, message: str):
+        self.started_at = time.monotonic()
+        self.log.clear()
+        self.stage_label.setText(message)
+        self.detail_label.setText("Starting the EngineX worker and checking its processing environment.")
+        self.track_label.setText("Current track: waiting for track selection…")
+        self.track_progress.setRange(0, 0)
+        self.elapsed_label.setText("Elapsed: 00:00:00")
+        self.note_label.setText(
+            "HTDemucs may use substantial CPU while processing audio. MLX and Metal activity is reported when selected."
+        )
+        self.timer.start()
+
+    def set_activity(self, stage: str, detail: str):
+        if stage:
+            self.stage_label.setText(stage)
+        if detail:
+            self.detail_label.setText(detail)
+
+    def set_track(self, title: str, percent=None):
+        self.track_label.setText("Current track: " + (title or "—"))
+        if percent is None:
+            self.track_progress.setRange(0, 0)
+        else:
+            self.track_progress.setRange(0, 100)
+            self.track_progress.setValue(max(0, min(100, int(percent))))
+
+    def add_log(self, line: str):
+        self.log.appendPlainText(str(line))
+        self.log.ensureCursorVisible()
+
+    def update_elapsed(self):
+        if self.started_at is None:
+            return
+        seconds = max(0, int(time.monotonic() - self.started_at))
+        hours, remainder = divmod(seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        self.elapsed_label.setText(f"Elapsed: {hours:02d}:{minutes:02d}:{seconds:02d}")
+
+    def finish(self, success: bool, message: str):
+        self.timer.stop()
+        self.track_progress.setRange(0, 100)
+        if success:
+            self.track_progress.setValue(100)
+            self.set_activity("Operation completed", message)
+        else:
+            self.set_activity("Operation stopped", message)
+        self.note_label.setText(
+            "The detailed log is retained here until the next job starts. Hide or close this window at any time."
+        )
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -113,6 +237,18 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(780, 720)
         self.resize(940, 850)
         self.setWindowIcon(QIcon(str(APP_DIR / "icons" / "enginex-stems.svg")))
+
+        self.progress_dialog = ProgressDialog(self)
+        self.progress_dialog.hide()
+        self.current_activity_stage = "Ready"
+        self.last_worker_output_at = time.monotonic()
+        self.last_device_description = ""
+        self.cpu_inference = False
+        self.last_idle_notice_at = 0.0
+        self.activity_timer = QTimer(self)
+        self.activity_timer.setInterval(1000)
+        self.activity_timer.timeout.connect(self.update_idle_activity)
+        self.activity_timer.start()
 
         self.process = QProcess(self)
         self.process.setWorkingDirectory(str(APP_DIR))
@@ -190,11 +326,15 @@ class MainWindow(QMainWindow):
         self.cancel_button = QPushButton("Cancel")
         self.cancel_button.setEnabled(False)
         self.cancel_button.clicked.connect(self.cancel_worker)
+        self.details_button = QPushButton("Show detailed progress")
+        self.details_button.setEnabled(False)
+        self.details_button.clicked.connect(self.show_progress_dialog)
         self.status = QLabel("Ready")
         self.status.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         action_row.addWidget(self.start_button)
         action_row.addWidget(self.list_button)
         action_row.addWidget(self.cancel_button)
+        action_row.addWidget(self.details_button)
         action_row.addStretch(1)
         action_row.addWidget(self.status)
         root.addLayout(action_row)
@@ -366,15 +506,24 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "Busy", "A job is already running.")
             return
         self.reset_progress()
+        self.progress_dialog.begin(message)
+        # The detailed window remains hidden until requested; events still update it.
+        self.details_button.setEnabled(True)
+        self.last_worker_output_at = time.monotonic()
+        self.last_idle_notice_at = 0.0
+        self.current_activity_stage = "startup"
+        self.cpu_inference = False
+        self.last_device_description = ""
         self.append_log("")
         self.append_log("=" * 64)
         self.append_log(message)
         self.cancel_requested = False
         self.is_playlist_listing = "--list" in args
         self.set_busy(True, message)
-        self.append_log("Command: bash run-home-worker.sh " + " ".join(shlex.quote(arg) for arg in args))
+        self.append_log("Command: bash run-home-worker-gui.sh " + " ".join(shlex.quote(arg) for arg in args))
         worker_environment = QProcessEnvironment.systemEnvironment()
         worker_environment.insert("PATH", os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin"))
+        worker_environment.insert("ENGINEX_GUI_DRIVE_SCRIPT_NAME", PROGRESS_WORKER.name)
         self.process.setProcessEnvironment(worker_environment)
         self.process.start("/bin/bash", [str(WORKER), *args])
 
@@ -415,31 +564,162 @@ class MainWindow(QMainWindow):
         for line in data.splitlines():
             self.handle_worker_line(line)
 
+    def show_progress_dialog(self):
+        self.progress_dialog.show()
+        self.progress_dialog.raise_()
+        self.progress_dialog.activateWindow()
+
+    def update_idle_activity(self):
+        if self.process.state() == QProcess.ProcessState.NotRunning:
+            return
+        now = time.monotonic()
+        idle = now - self.last_worker_output_at
+        if idle < 8 or now - self.last_idle_notice_at < 12:
+            return
+        if self.current_activity_stage in ("decode", "separation", "model"):
+            if self.cpu_inference:
+                note = (
+                    "No new audio chunk has completed yet. HTDemucs is running inference on the CPU; "
+                    "high CPU use is expected. The next detailed update appears when another audio window finishes."
+                )
+            else:
+                note = (
+                    "No new worker message has arrived yet. Audio decoding, model loading or neural inference "
+                    "can take time on large tracks. The worker remains active while this stage runs."
+                )
+            self.progress_dialog.set_activity(self.progress_dialog.stage_label.text(), note)
+            self.last_idle_notice_at = now
+
+    def update_activity_event(self, event):
+        name = event.get("event", "stage")
+        stage = event.get("stage", "working")
+        message = event.get("message", "EngineX worker is running.")
+        self.current_activity_stage = stage
+        self.last_worker_output_at = time.monotonic()
+        self.last_idle_notice_at = 0.0
+
+        stage_names = {
+            "startup": "Starting EngineX worker",
+            "library": "Scanning Engine DJ library",
+            "planning": "Checking existing Stems and preparing track list",
+            "model": "Preparing HTDemucs AI model",
+            "decode": "Reading and decoding current audio track",
+            "separation": "Separating audio with HTDemucs",
+            "finalising": "Finalising separated audio",
+            "saving": "Saving Stems to the library",
+            "complete": "Track saved successfully",
+            "error": "Processing error",
+        }
+        self.progress_dialog.set_activity(
+            stage_names.get(stage, stage.replace("_", " ").capitalize()), message
+        )
+
+        device = str(event.get("device", ""))
+        if name == "model_ready" and device:
+            self.last_device_description = device
+            self.cpu_inference = device.lower().startswith("cpu")
+
+        if name == "track_start":
+            index = int(event.get("index") or 0)
+            total = int(event.get("total") or self.total_files or 0)
+            title = str(event.get("title") or "Unknown track")
+            if total:
+                self.total_files = max(self.total_files, total)
+                self.current_index = index
+                self.overall_bar.setRange(0, self.total_files)
+                self.overall_bar.setValue(max(0, index - 1))
+                done = max(0, index - 1)
+                percent = int(done * 100 / self.total_files)
+                self.overall_label.setText(
+                    f"Overall: {done}/{self.total_files} files completed ({percent}%)"
+                )
+            self.current_track_active = True
+            self.file_label.setText(title)
+            self.progress_dialog.set_track(title, 0)
+        elif name == "track_progress":
+            title = str(event.get("title") or self.file_label.text())
+            self.file_label.setText(title)
+            self.progress_dialog.set_track(title, event.get("percent"))
+        elif name in ("track_rendered", "saving"):
+            title = str(event.get("title") or self.file_label.text())
+            self.file_label.setText(title)
+            if name == "track_rendered":
+                self.progress_dialog.set_track(title, 100)
+        elif name == "track_finished":
+            index = int(event.get("index") or self.current_index)
+            total = int(event.get("total") or self.total_files)
+            if total:
+                self.total_files = max(self.total_files, total)
+                done = min(index, self.total_files)
+                self.overall_bar.setRange(0, self.total_files)
+                self.overall_bar.setValue(done)
+                percent = int(done * 100 / self.total_files)
+                self.overall_label.setText(
+                    f"Overall: {done}/{self.total_files} files completed ({percent}%)"
+                )
+            title = str(event.get("title") or "track")
+            self.current_track_active = False
+            self.file_label.setText("Saved: " + title)
+            self.progress_dialog.set_track(title, 100)
+
+        timestamp = event.get("time") or time.strftime("%H:%M:%S")
+        self.append_log(f"[{timestamp}] [{stage.upper()}] {message}")
+
     def handle_worker_line(self, line):
-        line = re.sub(r'\s+\(-HighQuality on [^)]+\)', "", line)
+        line = re.sub(r"\s+\(-HighQuality on [^)]+\)", "", line)
+        self.last_worker_output_at = time.monotonic()
+        if line.startswith("ENGINEX_GUI_ACTIVITY "):
+            try:
+                event = json.loads(line[len("ENGINEX_GUI_ACTIVITY "):])
+                self.update_activity_event(event)
+            except (ValueError, TypeError, AttributeError) as exc:
+                self.append_log("[Activity message could not be parsed] " + str(exc))
+                self.append_log(line)
+            return
+
+        lower = line.lower()
+        if "this is the first start: the stems model" in lower:
+            self.current_activity_stage = "model"
+            self.progress_dialog.set_activity("Preparing AI dependencies", line)
+        elif "htdemucs engine:" in lower:
+            self.current_activity_stage = "model"
+            self.progress_dialog.set_activity("HTDemucs backend prepared", line)
+        elif line.startswith("Quality:"):
+            self.current_activity_stage = "model"
+            self.progress_dialog.set_activity(
+                "Preparing HTDemucs model",
+                "The drive worker is loading the selected model before processing the first track.",
+            )
+        elif "without stems" in lower and "quality:" not in lower:
+            self.current_activity_stage = "planning"
+            self.progress_dialog.set_activity("Preparing track list", line)
+
         match = re.search(r"\[(\d+)\s+of\s+(\d+)\]\s*(.*)", line)
         if match:
             index, total = int(match.group(1)), int(match.group(2))
             description = match.group(3).strip()
             self.total_files = max(self.total_files, total)
             self.current_index = index
-            done = max(0, min(index - 1, self.total_files))
-            # Show only the track name here; the overall bar below tracks
-            # completed files across the selected job.
-            self.file_label.setText(description or "Rendering track…")
+            done = max(0, min(index, self.total_files))
+            self.file_label.setText("Last completed: " + (description or "track"))
             self.overall_bar.setRange(0, self.total_files)
             self.overall_bar.setValue(done)
             percent = int(done * 100 / self.total_files) if self.total_files else 0
-            self.overall_label.setText(f"Overall: {done}/{self.total_files} files completed ({percent}%)")
+            self.overall_label.setText(
+                f"Overall: {done}/{self.total_files} files completed ({percent}%)"
+            )
         elif line.startswith("Ready:"):
             ready = re.search(r"Ready:\s*(\d+)\s+songs", line, re.IGNORECASE)
             if ready:
                 self.total_files = max(self.total_files, int(ready.group(1)))
                 self.overall_bar.setRange(0, max(1, self.total_files))
                 self.overall_bar.setValue(self.total_files)
-                self.overall_label.setText(f"Overall: {self.total_files}/{self.total_files} files completed (100%)")
+                self.overall_label.setText(
+                    f"Overall: {self.total_files}/{self.total_files} files completed (100%)"
+                )
             self.file_label.setText("All tracks rendered")
         self.append_log(line)
+
 
     def process_finished(self, exit_code, _exit_status):
         self.read_output()
@@ -521,13 +801,18 @@ class MainWindow(QMainWindow):
         self.start_button.setEnabled(not busy)
         self.list_button.setEnabled(not busy and self.action.currentIndex() != 2)
         self.cancel_button.setEnabled(busy)
+        self.details_button.setEnabled(busy or self.progress_dialog.started_at is not None)
         self.status.setText(text)
+        if not busy and self.progress_dialog.started_at is not None:
+            success = text in ("Completed", "Playlists listed", "Playlists refreshed")
+            self.progress_dialog.finish(success, text)
 
     def append_log(self, text):
         self.log.appendPlainText(text)
         cursor = self.log.textCursor()
         cursor.movePosition(cursor.MoveOperation.End)
         self.log.setTextCursor(cursor)
+        self.progress_dialog.add_log(text)
 
 
 def main():
@@ -538,7 +823,7 @@ def main():
     app.setWindowIcon(QIcon(str(icon_file)))
 
     if "--self-test" in sys.argv:
-        required = ("drive_stems.py", "worker.py", "run-home-worker.sh", "engine_aac.py", "official.py")
+        required = ("drive_stems.py", "worker.py", "run-home-worker.sh", "run-home-worker-gui.sh", "enginex_stems_progress_worker.py", "engine_aac.py", "official.py")
         missing = [name for name in required if not (APP_DIR / name).is_file()]
         if not (APP_DIR / "icons" / "enginex-stems.svg").is_file():
             missing.append("icons/enginex-stems.svg")

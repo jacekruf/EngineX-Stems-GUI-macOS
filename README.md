@@ -14,7 +14,7 @@ An independent, unofficial Qt desktop GUI for managing Engine DJ Stems on Apple 
 - **Intel Macs:** not included in this first version.
 - **Workflow:** local mounted Engine DJ drives under `/Volumes`; network/deck daemon mode is not exposed by this GUI.
 
-The UI provides Stems generation, playlist analysis, copying existing Stems between libraries, processing partitions, quality selection, cancellation, worker messages and progress reporting. The MLX processing option is shown on native Apple Silicon. `Auto` lets the upstream launcher select MLX where available and fall back to PyTorch as supported by the worker.
+The UI provides Stems generation, playlist analysis, copying existing Stems between libraries, processing partitions, quality selection, cancellation, worker messages and progress reporting. The **Show detailed progress** window reports the current processing stage, selected model/device (including Apple MLX and Metal), track name, per-track progress, elapsed time and a live activity log. A separate GUI telemetry shim observes the official worker's public operations; it does not alter the upstream audio separation or encoding code. The MLX processing option is shown on native Apple Silicon. `Auto` lets the upstream launcher select MLX where available and fall back to PyTorch as supported by the worker.
 
 ## Download a macOS build
 

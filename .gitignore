@@ -7,3 +7,4 @@ dist/
 *.spec
 *.dmg
 *.icns
+payload/worker/run-home-worker-gui.sh

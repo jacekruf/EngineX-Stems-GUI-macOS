@@ -6,6 +6,10 @@ An independent, unofficial Qt desktop GUI for managing Engine DJ Stems on Apple 
 
 > **Community preview:** This is an independently developed, unofficial community project. It is not an official EngineX product and is not affiliated with, endorsed by, or maintained by Cd1s or the EngineX-OS project. Initial application launch has now been confirmed on an M1 Mac. Reports and broader testing from Apple Silicon users are especially welcome. Please open issues in this repository for problems with this GUI or its macOS packaging; issues with the upstream worker itself belong in [Cd1s/EngineX-OS](https://github.com/Cd1s/EngineX-OS).
 
+> **⬇ [Download EngineX Stems for macOS — latest release (v0.2.0)](https://github.com/jacekruf/EngineX-Stems-GUI-macOS/releases/latest)**
+>
+> Apple Silicon Macs (M1 and newer) · DMG installer · Free and open source.
+
 
 ## Current scope
 
@@ -16,17 +20,23 @@ An independent, unofficial Qt desktop GUI for managing Engine DJ Stems on Apple 
 
 The UI provides Stems generation, playlist analysis, copying existing Stems between libraries, processing partitions, quality selection, cancellation, worker messages and progress reporting. The **Show detailed progress** window reports the current processing stage, selected model/device (including Apple MLX and Metal), track name, per-track progress, elapsed time and a live activity log. A separate GUI telemetry shim observes the official worker's public operations; it does not alter the upstream audio separation or encoding code. The MLX processing option is shown on native Apple Silicon. `Auto` lets the upstream launcher select MLX where available and fall back to PyTorch as supported by the worker.
 
-## Download a macOS build
+## Download and install
 
-The GitHub Actions workflow **Build macOS Apple Silicon** runs on GitHub's native Apple Silicon macOS runner. On each push to `main`, pull request and manual workflow run, it builds an app bundle and a `.dmg` disk image. To download a test build:
+**Latest stable community release: [v0.2.0](https://github.com/jacekruf/EngineX-Stems-GUI-macOS/releases/latest)**
 
-1. Open the repository's **Actions** tab.
-2. Select **Build macOS Apple Silicon** and open a successful run.
-3. Download the `EngineX-Stems-macOS-Apple-Silicon` artifact.
-4. Unzip the artifact, open the `.dmg`, and drag **EngineX Stems.app** to **Applications**.
-5. Try opening **EngineX Stems.app** from Applications. If macOS blocks it, dismiss the warning, open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to the EngineX Stems warning. Confirm the follow-up prompt and authenticate if requested. The option is available for a limited time after the first attempt. Only proceed if you downloaded the application from this project's official GitHub repository and verified its SHA-256 checksum.
+1. Open the [latest macOS release page](https://github.com/jacekruf/EngineX-Stems-GUI-macOS/releases/latest).
+2. Under **Assets**, download `EngineX-Stems-macOS-Apple-Silicon.dmg` and `EngineX-Stems-macOS-Apple-Silicon.dmg.sha256`.
+3. Keep both files in the same folder and verify the download in Terminal:
+   ```bash
+   shasum -a 256 -c EngineX-Stems-macOS-Apple-Silicon.dmg.sha256
+   ```
+   The result should say `OK`.
+4. Open the DMG and drag **EngineX Stems.app** to **Applications**.
+5. Try opening the application. Because this community build is not notarised by Apple, macOS may block it on first launch. Follow the [Gatekeeper instructions below](#signing-and-notarisation) only if you trust the download.
 
-Pushing a version tag such as `v0.1.0` also uploads the DMG and its SHA-256 file to a GitHub Release.
+The release page always points to the newest published version. For temporary development builds rather than the recommended public release, open the repository's **Actions** tab, select **Build macOS Apple Silicon**, and download the `EngineX-Stems-macOS-Apple-Silicon` artifact from a successful run. Actions artifacts expire after their retention period; use the Releases page for normal downloads.
+
+Pushing a version tag such as `v0.3.0` automatically builds the macOS app and publishes the DMG and its SHA-256 checksum as a GitHub Release.
 
 ### Signing and notarisation
 

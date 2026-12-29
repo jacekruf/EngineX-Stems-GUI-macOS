@@ -14,6 +14,11 @@ required = (
     'self.process.start("/bin/bash"', 'getattr(sys, "_MEIPASS"', '--self-test',
 )
 missing = [item for item in required if item not in gui]
+for forbidden in ('Windows', 'Linux', 'PowerShell', 'setsid', 'taskkill', 'Qt/KDE', 'QIcon.fromTheme'):
+    if forbidden in gui:
+        raise SystemExit(f'macOS GUI still contains cross-platform UI code or wording: {forbidden}')
+if r'\s+\(-HighQuality on [^)]+\)' not in gui:
+    raise SystemExit('macOS GUI no longer filters platform-specific upstream worker hints.')
 if missing:
     raise SystemExit('GUI source is missing macOS support markers: ' + ', '.join(missing))
 for name in ('drive_stems.py', 'worker.py', 'run-home-worker.sh', 'engine_aac.py', 'official.py'):

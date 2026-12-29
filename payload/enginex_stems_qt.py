@@ -21,9 +21,7 @@ from PySide6.QtWidgets import (
     QProgressBar, QPlainTextEdit, QFileDialog, QMessageBox, QSplitter,
 )
 
-IS_WINDOWS = os.name == "nt"
-IS_MACOS = sys.platform == "darwin"
-IS_APPLE_SILICON = IS_MACOS and platform.machine().lower() in ("arm64", "aarch64")
+IS_APPLE_SILICON = sys.platform == "darwin" and platform.machine().lower() in ("arm64", "aarch64")
 
 # PyInstaller places --add-data resources inside the .app bundle. Its exact
 # resource root differs between bootloader layouts, so look in the common
@@ -43,9 +41,8 @@ def resource_root() -> Path:
 
 RESOURCE_ROOT = resource_root()
 APP_DIR = RESOURCE_ROOT / "worker"
-WORKER = APP_DIR / ("run-home-worker.ps1" if IS_WINDOWS else "run-home-worker.sh")
+WORKER = APP_DIR / "run-home-worker.sh"
 DRIVE_SCRIPT = APP_DIR / "drive_stems.py"
-POWERSHELL = shutil.which("powershell.exe") or shutil.which("powershell")
 
 if IS_MACOS:
     # Finder launches do not necessarily inherit a shell's Homebrew PATH.
@@ -58,7 +55,7 @@ if IS_MACOS:
 
 
 def terminate_macos_process_tree(root_pid: int, force: bool) -> None:
-    """Stop the bash worker and all descendants on macOS, where setsid is absent."""
+    """Stop the macOS bash worker and all of its descendants."""
     if root_pid <= 0:
         return
     try:
@@ -108,44 +105,13 @@ def terminate_macos_process_tree(root_pid: int, force: bool) -> None:
             pass
 
 
-def windows_worker_arguments(args: list[str]) -> list[str]:
-    """Translate the GUI's platform-neutral CLI args to the upstream PS1 interface."""
-    translated: list[str] = []
-    mapping = {
-        "--drive": "-Drive",
-        "--join": "-Join",
-        "--engine": "-Engine",
-        "--quality": "-Quality",
-        "--part": "-Part",
-        "--playlists": "-Playlists",
-        "--list": "-List",
-        "--better": "-Better",
-        "--high-quality": "-HighQuality",
-    }
-    value_switches = {"--drive", "--join", "--engine", "--quality", "--part", "--playlists"}
-    index = 0
-    while index < len(args):
-        item = args[index]
-        option = mapping.get(item)
-        if option is None:
-            raise ValueError(f"Unsupported worker option: {item}")
-        translated.append(option)
-        if item in value_switches:
-            if index + 1 >= len(args):
-                raise ValueError(f"Missing value for {item}")
-            translated.append(args[index + 1])
-            index += 1
-        index += 1
-    return translated
-
-
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("EngineX Stems")
         self.setMinimumSize(780, 720)
         self.resize(940, 850)
-        self.setWindowIcon(QIcon(str(APP_DIR / "icons" / ("enginex-stems.ico" if IS_WINDOWS and (APP_DIR / "icons" / "enginex-stems.ico").is_file() else "enginex-stems.svg"))))
+        self.setWindowIcon(QIcon(str(APP_DIR / "icons" / "enginex-stems.svg")))
 
         self.process = QProcess(self)
         self.process.setWorkingDirectory(str(APP_DIR))
@@ -221,7 +187,6 @@ class MainWindow(QMainWindow):
         self.list_button = QPushButton("List playlists")
         self.list_button.clicked.connect(self.list_playlists)
         self.cancel_button = QPushButton("Cancel")
-        self.cancel_button.setIcon(QIcon.fromTheme("process-stop"))
         self.cancel_button.setEnabled(False)
         self.cancel_button.clicked.connect(self.cancel_worker)
         self.status = QLabel("Ready")
@@ -259,7 +224,6 @@ class MainWindow(QMainWindow):
 
         self.update_mode()
         self.append_log("Choose an action and select the drive containing your Engine DJ library.")
-        self.append_log("This Qt version uses your desktop's native Qt/KDE style and window decorations.")
 
     @staticmethod
     def add_row(grid, row, label, widget):
@@ -294,10 +258,10 @@ class MainWindow(QMainWindow):
 
     def validate_paths(self, kind):
         if not WORKER.is_file():
-            worker_name = "run-home-worker.ps1" if IS_WINDOWS else "run-home-worker.sh"
             QMessageBox.critical(
-                self, "Missing worker", f"Could not find the EngineX worker launcher:\n{WORKER}\n\n"
-                f"The application package may be incomplete (expected {worker_name})."
+                self, "Missing worker",
+                f"Could not find the macOS EngineX worker launcher: {WORKER}\n\n"
+                "The application package may be incomplete."
             )
             return False
         if IS_MACOS:
@@ -320,9 +284,6 @@ class MainWindow(QMainWindow):
                     "or install it with Homebrew (brew install python@3.13), then reopen EngineX Stems."
                 )
                 return False
-        if IS_WINDOWS and not POWERSHELL:
-            QMessageBox.critical(self, "PowerShell not found", "Windows PowerShell 5.1 could not be found. Repair Windows PowerShell and try again.")
-            return False
         if not DRIVE_SCRIPT.is_file():
             QMessageBox.critical(self, "Missing file", f"Could not find:\n{DRIVE_SCRIPT}")
             return False
@@ -410,39 +371,11 @@ class MainWindow(QMainWindow):
         self.cancel_requested = False
         self.is_playlist_listing = "--list" in args
         self.set_busy(True, message)
-        if IS_WINDOWS:
-            try:
-                worker_args = windows_worker_arguments(args)
-            except ValueError as exc:
-                self.set_busy(False, "Error")
-                QMessageBox.critical(self, "Invalid job options", str(exc))
-                return
-            command_args = ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(WORKER), *worker_args]
-            self.append_log("Command: " + subprocess.list2cmdline([POWERSHELL, *command_args]))
-
-            # Windows commonly runs without Developer Mode, so Hugging Face
-            # falls back to ordinary file copies instead of symlinks. That is
-            # supported; suppress only the informational cache warning. Apply
-            # this to the PowerShell worker process so Python and its children
-            # inherit it without requiring Administrator rights or system-wide
-            # environment changes.
-            worker_environment = QProcessEnvironment.systemEnvironment()
-            worker_environment.insert("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-            self.process.setProcessEnvironment(worker_environment)
-            self.process.start(POWERSHELL, command_args)
-        else:
-            self.append_log("Command: bash run-home-worker.sh " + " ".join(shlex.quote(arg) for arg in args))
-            worker_environment = QProcessEnvironment.systemEnvironment()
-            if IS_MACOS:
-                worker_environment.insert("PATH", os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin"))
-                self.process.setProcessEnvironment(worker_environment)
-                # macOS does not ship the Linux `setsid` utility. Cancellation
-                # uses a process-tree walk rooted at this bash process instead.
-                self.process.start("/bin/bash", [str(WORKER), *args])
-            else:
-                # On Linux, give the shell its own process group so Cancel can
-                # stop the worker and model-rendering child processes together.
-                self.process.start("setsid", ["--wait", "bash", str(WORKER), *args])
+        self.append_log("Command: bash run-home-worker.sh " + " ".join(shlex.quote(arg) for arg in args))
+        worker_environment = QProcessEnvironment.systemEnvironment()
+        worker_environment.insert("PATH", os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin"))
+        self.process.setProcessEnvironment(worker_environment)
+        self.process.start("/bin/bash", [str(WORKER), *args])
 
     def cancel_worker(self):
         if self.process.state() == QProcess.ProcessState.NotRunning:
@@ -474,26 +407,7 @@ class MainWindow(QMainWindow):
     def stop_worker_tree(self, force: bool):
         if self.process.state() == QProcess.ProcessState.NotRunning:
             return
-        if IS_WINDOWS:
-            # taskkill /T includes powershell.exe, its Python child and any
-            # model-rendering descendants; stopping only the PS host can orphan them.
-            try:
-                subprocess.run(
-                    ["taskkill.exe", "/PID", str(int(self.process.processId())), "/T", "/F"],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                )
-            except (OSError, ValueError):
-                self.process.kill() if force else self.process.terminate()
-        elif IS_MACOS:
-            terminate_macos_process_tree(int(self.process.processId()), force)
-        else:
-            try:
-                os.killpg(int(self.process.processId()), 9 if force else 15)
-            except (ProcessLookupError, PermissionError, ValueError):
-                self.process.kill() if force else self.process.terminate()
+        terminate_macos_process_tree(int(self.process.processId()), force)
 
     def read_output(self):
         data = bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
@@ -501,6 +415,7 @@ class MainWindow(QMainWindow):
             self.handle_worker_line(line)
 
     def handle_worker_line(self, line):
+        line = re.sub(r'\s+\(-HighQuality on [^)]+\)', "", line)
         match = re.search(r"\[(\d+)\s+of\s+(\d+)\]\s*(.*)", line)
         if match:
             index, total = int(match.group(1)), int(match.group(2))
@@ -618,7 +533,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("EngineX Stems")
     app.setOrganizationName("EngineX")
-    icon_file = APP_DIR / "icons" / ("enginex-stems.ico" if IS_WINDOWS and (APP_DIR / "icons" / "enginex-stems.ico").is_file() else "enginex-stems.svg")
+    icon_file = APP_DIR / "icons" / "enginex-stems.svg"
     app.setWindowIcon(QIcon(str(icon_file)))
 
     if "--self-test" in sys.argv:
@@ -626,7 +541,7 @@ def main():
         missing = [name for name in required if not (APP_DIR / name).is_file()]
         if not (APP_DIR / "icons" / "enginex-stems.svg").is_file():
             missing.append("icons/enginex-stems.svg")
-        if IS_MACOS and not IS_APPLE_SILICON:
+        if not IS_APPLE_SILICON:
             print("SELF_TEST_FAILED: this build must run as native Apple Silicon arm64.", file=sys.stderr)
             return 1
         if missing:

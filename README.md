@@ -4,7 +4,7 @@
 
 An independent, unofficial Qt desktop GUI for managing Engine DJ Stems on Apple Silicon Macs. This project reuses the EngineX Stems interface and calls the official EngineX-OS local-drive worker; it does not replace or reimplement the upstream audio-processing code.
 
-> **Community preview:** This is an independently developed, unofficial community project. It is not an official EngineX product and is not affiliated with, endorsed by, or maintained by Cd1s or the EngineX-OS project. The developer does not have a physical Mac for hands-on validation. Reports and testing from Apple Silicon users are especially welcome. Please open issues in this repository for problems with this GUI or its macOS packaging; issues with the upstream worker itself belong in [Cd1s/EngineX-OS](https://github.com/Cd1s/EngineX-OS).
+> **Community preview:** This is an independently developed, unofficial community project. It is not an official EngineX product and is not affiliated with, endorsed by, or maintained by Cd1s or the EngineX-OS project. Initial application launch has now been confirmed on an M1 Mac. Reports and broader testing from Apple Silicon users are especially welcome. Please open issues in this repository for problems with this GUI or its macOS packaging; issues with the upstream worker itself belong in [Cd1s/EngineX-OS](https://github.com/Cd1s/EngineX-OS).
 
 
 ## Current scope
@@ -96,7 +96,7 @@ The build creates `dist/EngineX Stems.app` and `dist/EngineX-Stems-macOS-Apple-S
 
 ## Testing status and community feedback
 
-The project is prepared for automated arm64 packaging and a headless Qt startup smoke test on GitHub Actions. **It has not yet been tested on a physical Mac.** The first community release should be treated as an early preview, not as a fully validated production build.
+The project is prepared for automated arm64 packaging and a headless Qt startup smoke test on GitHub Actions. **Initial application launch has been confirmed on a physical M1 Mac.** Full end-to-end processing validation and broader macOS hardware/version coverage are still welcome; this remains an early community release.
 
 When reporting a problem, please include:
 
@@ -116,8 +116,6 @@ Quit EngineX Stems and drag **EngineX Stems.app** from Applications to the Trash
 
 The GUI source, build scripts, workflow, installer helpers and documentation in this repository are licensed under **GNU GPL-3.0-or-later**. See [LICENSE](LICENSE). The files copied from EngineX-OS remain subject to their upstream licence and notices; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Related projects
+## Upstream project
 
-- **Linux GUI:** [jacekruf/EngineX-Stems-GUI](https://github.com/jacekruf/EngineX-Stems-GUI)
-- **Windows GUI:** [jacekruf/EngineX-Stems-GUI-Windows](https://github.com/jacekruf/EngineX-Stems-GUI-Windows)
-- **EngineX-OS upstream:** [Cd1s/EngineX-OS](https://github.com/Cd1s/EngineX-OS)
+This macOS GUI uses the official [Cd1s/EngineX-OS](https://github.com/Cd1s/EngineX-OS) worker for local-drive Stems processing.

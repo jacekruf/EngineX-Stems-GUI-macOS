@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QProgressBar, QPlainTextEdit, QFileDialog, QMessageBox, QSplitter,
 )
 
+IS_MACOS = sys.platform == "darwin"
 IS_APPLE_SILICON = sys.platform == "darwin" and platform.machine().lower() in ("arm64", "aarch64")
 
 # PyInstaller places --add-data resources inside the .app bundle. Its exact

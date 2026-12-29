@@ -20,6 +20,12 @@ An independent, unofficial Qt desktop GUI for managing Engine DJ Stems on Apple 
 
 The UI provides Stems generation, playlist analysis, copying existing Stems between libraries, processing partitions, quality selection, cancellation, worker messages and progress reporting. The **Show detailed progress** window reports the current processing stage, selected model/device (including Apple MLX and Metal), track name, per-track progress, elapsed time and a live activity log. A separate GUI telemetry shim observes the official worker's public operations; it does not alter the upstream audio separation or encoding code. The MLX processing option is shown on native Apple Silicon. `Auto` lets the upstream launcher select MLX where available and fall back to PyTorch as supported by the worker.
 
+## Screenshot
+
+The main application window brings the Stems job settings, library selection, processing options, messages, and rendering progress together in a native macOS interface.
+
+![EngineX Stems for macOS — main application window](screenshots/01-main-window.png)
+
 ## Download and install
 
 **Latest stable community release: [v0.2.0](https://github.com/jacekruf/EngineX-Stems-GUI-macOS/releases/latest)**

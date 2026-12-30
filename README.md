@@ -112,7 +112,18 @@ The build creates `dist/EngineX Stems.app` and `dist/EngineX-Stems-macOS-Apple-S
 
 ## Testing status and community feedback
 
-The project is prepared for automated arm64 packaging and a headless Qt startup smoke test on GitHub Actions. **Initial application launch has been confirmed on a physical M1 Mac.** Full end-to-end processing validation and broader macOS hardware/version coverage are still welcome; this remains an early community release.
+**EngineX-OS v5.4.0.6 successfully tested on a physical Apple Silicon Mac.** A clean installation from the DMG built from the merged main branch was completed successfully. Testing confirmed application launch, playlist analysis, and real Stems rendering.
+
+Validation covered:
+- Standard and High quality.
+- Auto, MLX (Apple Silicon), and PyTorch processing engines.
+- Playlist selection and processing partitions.
+- Detailed progress window and activity logging.
+- Successful Stems rendering.
+
+The merged main branch also passed the native Apple Silicon GitHub Actions build, including source checks, application packaging, signature verification, and the Qt startup smoke test.
+
+Further testing across different Apple Silicon models and macOS versions is welcome.
 
 When reporting a problem, please include:
 

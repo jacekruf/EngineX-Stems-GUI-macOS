@@ -1,0 +1,4 @@
+EngineX-OS release: v5.4.0.6
+Official asset: EngineX-Installer-5.4.0.6-macos-arm64.zip
+Official asset SHA-256: 5b2bae5164a3d5eab5f177123f00a983919a6649ddce21c99cd83862a75fcff6
+Worker source: official macOS package

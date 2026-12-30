@@ -1,3 +1,7 @@
-EngineX Stems macOS initial source snapshot
+EngineX Stems macOS worker snapshot
 
-The bundled worker files were copied from the public Cd1s/EngineX-OS repository and their Git blob IDs were checked against its public main tree on 2026-12-28. The build workflow refreshes them from the latest stable macOS arm64 release and verifies the release package SHA-256 before packaging.
+Bundled worker files in payload/worker were synced and verified from the official EngineX-OS v5.4.0.6 macOS arm64 release on 2026-12-30.
+Official asset: EngineX-Installer-5.4.0.6-macos-arm64.zip
+Official asset SHA-256: 5b2bae5164a3d5eab5f177123f00a983919a6649ddce21c99cd83862a75fcff6
+
+The macOS build workflow refreshes the worker from the latest stable Apple Silicon release and verifies the release package SHA-256 before packaging.

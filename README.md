@@ -6,7 +6,7 @@ An independent, unofficial Qt desktop GUI for managing Engine DJ Stems on Apple 
 
 > **Community preview:** This is an independently developed, unofficial community project. It is not an official EngineX product and is not affiliated with, endorsed by, or maintained by Cd1s or the EngineX-OS project. Initial application launch has now been confirmed on an M1 Mac. Reports and broader testing from Apple Silicon users are especially welcome. Please open issues in this repository for problems with this GUI or its macOS packaging; issues with the upstream worker itself belong in [Cd1s/EngineX-OS](https://github.com/Cd1s/EngineX-OS).
 
-> **⬇ [Download EngineX Stems for macOS — latest release (v0.2.0)](https://github.com/jacekruf/EngineX-Stems-GUI-macOS/releases/latest)**
+> **⬇ [Download EngineX Stems for macOS — latest release (v0.3.0)](https://github.com/jacekruf/EngineX-Stems-GUI-macOS/releases/latest)**
 >
 > Apple Silicon Macs (M1 and newer) · DMG installer · Free and open source.
 
@@ -28,7 +28,7 @@ The main application window brings the Stems job settings, library selection, pr
 
 ## Download and install
 
-**Latest stable community release: [v0.2.0](https://github.com/jacekruf/EngineX-Stems-GUI-macOS/releases/latest)**
+**Latest stable community release: [v0.3.0](https://github.com/jacekruf/EngineX-Stems-GUI-macOS/releases/latest)**
 
 1. Open the [latest macOS release page](https://github.com/jacekruf/EngineX-Stems-GUI-macOS/releases/latest).
 2. Under **Assets**, download `EngineX-Stems-macOS-Apple-Silicon.dmg` and `EngineX-Stems-macOS-Apple-Silicon.dmg.sha256`.
